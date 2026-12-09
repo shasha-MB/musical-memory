@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>现实版宝可梦 · 局域网多人协作方案</title>
+<style>
+  :root{
+    --ink:#22301f; --muted:#66705f; --line:#dfe4d8; --bg:#fafbf7;
+    --card:#ffffff; --green:#2f4f3a; --green-l:#e8f1e8; --amber:#8a5a12;
+    --amber-l:#fbf1dc; --red:#8f2f2f; --red-l:#fbeaea; --blue:#185FA5; --blue-l:#e9f2fb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    line-height:1.75;font-size:15px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 80px}
+  header.top{border-bottom:2px solid var(--green);padding-bottom:18px;margin-bottom:22px}
+  .kicker{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+  h1{font-size:26px;line-height:1.35;margin:8px 0 10px;color:var(--green)}
+  .meta{font-size:13px;color:var(--muted)}
+  .badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:20px;
+    background:var(--amber-l);color:var(--amber);border:1px solid #eddcae;margin-left:6px}
+  h2{font-size:19px;margin:38px 0 12px;padding-left:12px;border-left:4px solid var(--green);color:var(--green)}
+  h3{font-size:16px;margin:22px 0 8px;color:var(--ink)}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.88em;
+    background:#f0f2ec;padding:1px 6px;border-radius:4px;color:#3a4a35}
+  pre{background:#f4f6f0;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    overflow-x:auto;font-size:13px;line-height:1.6;color:#33402c}
+  pre code{background:none;padding:0}
+  .lead{background:var(--green-l);border:1px solid #cfe0cf;border-radius:12px;padding:16px 18px;margin:18px 0}
+  .lead strong{color:var(--green)}
+  .note{background:var(--blue-l);border:1px solid #c9dff3;border-radius:10px;padding:12px 15px;margin:14px 0;font-size:14px}
+  .warn{background:var(--amber-l);border:1px solid #eddcae;border-radius:10px;padding:12px 15px;margin:14px 0;font-size:14px}
+  .danger{background:var(--red-l);border:1px solid #f0caca;border-radius:10px;padding:12px 15px;margin:14px 0;font-size:14px}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13.5px;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#f0f4ec;color:var(--green);font-weight:600}
+  tr:nth-child(even) td{background:#fcfdfa}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:5px;white-space:nowrap}
+  .t-new{background:var(--green-l);color:var(--green)}
+  .t-mod{background:var(--blue-l);color:var(--blue)}
+  .t-host{background:var(--amber-l);color:var(--amber)}
+  .t-risk{background:var(--red-l);color:var(--red)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h4{margin:0 0 8px;font-size:15px;color:var(--green)}
+  .card p{font-size:13.5px;margin:6px 0;color:#414c3c}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;columns:2;column-gap:28px;font-size:14px}
+  .toc a{color:var(--green);text-decoration:none;display:block;padding:3px 0;break-inside:avoid}
+  .toc a:hover{text-decoration:underline}
+  .phase{border-left:3px solid var(--green);padding:2px 0 2px 16px;margin:18px 0}
+  .phase .n{font-size:12px;color:var(--muted);letter-spacing:.08em}
+  .phase h4{margin:4px 0 6px;font-size:16px;color:var(--green)}
+  .ok{color:var(--green);font-weight:600}
+  .decision{counter-reset:d;list-style:none;padding:0}
+  .decision li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;position:relative;padding-left:48px}
+  .decision li::before{counter-increment:d;content:counter(d);position:absolute;left:14px;top:12px;
+    width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:13px;
+    display:flex;align-items:center;justify-content:center}
+  .decision b{color:var(--green)}
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  @media(max-width:620px){.toc{columns:1}h1{font-size:22px}.wrap{padding:20px 14px 60px}}
+  @media print{body{background:#fff}.wrap{max-width:none}.card,.lead,.note,.warn,.danger{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">Planning document / 内部方案</div>
+  <h1>现实版宝可梦 · 局域网多人协作方案</h1>
+  <div class="meta">版本 v1.0 &nbsp;·&nbsp; 2026-11-24 &nbsp;·&nbsp; 状态：待确认，尚未改动代码 <span class="badge">策划稿</span></div>
+  <div class="meta">适用范围：不上公网、不上架；主机作服务器；同一 WiFi 内凭分享码注册并多人协作</div>
+</header>
+
+<div class="lead">
+  <strong>一句话结论：完全可行，而且最难的网络部分你已经做完了。</strong>
+  现有 <code>宝可梦.py</code> 已经监听 <code>0.0.0.0</code>、能打印局域网地址、还有我上次给你加的 <code>/qr</code> 动态二维码页。
+  手机连同一 WiFi 打开就能访问。真正缺的不是"联网"，而是 <strong>身份、权限、数据归属</strong> 这三件事 ——
+  目前所有人打开都是同一个写死的「训练家」，数据混成一团，而且接口没有门禁，任何连上的人都能改删别人数据、甚至一键清空全库。
+  所以这份方案的主线是：<strong>给每个人一个身份，让每条数据知道归谁，让主机说了算。</strong>
+</div>
+
+<div class="toc">
+  <a href="#s1">1. 现状诊断：为什么现在不能多人</a>
+  <a href="#s2">2. 目标与边界</a>
+  <a href="#s3">3. 总体架构与角色</a>
+  <a href="#s4">4. 分享码机制</a>
+  <a href="#s5">5. 注册与登录</a>
+  <a href="#s6">6. 数据库设计（重点）</a>
+  <a href="#s7">7. 权限模型</a>
+  <a href="#s8">8. 接口改造清单</a>
+  <a href="#s9">9. 页面与交互改造</a>
+  <a href="#s10">10. 分阶段实施路线</a>
+  <a href="#s11">11. 风险清单</a>
+  <a href="#s12">12. 需要你拍板的决策</a>
+</div>
+
+<h2 id="s1">1. 现状诊断：为什么现在不能直接多人</h2>
+<p>我把当前代码逐条核对过，有四个必须先解决的结构性问题：</p>
+<table>
+  <tr><th style="width:22%">问题</th><th>现状</th><th style="width:30%">多人后的后果</th></tr>
+  <tr>
+    <td><span class="tag t-risk">无身份</span></td>
+    <td>前端写死 <code>GUEST = { id:'trial-trainer' }</code>，<code>afterLogin()</code> 直接把当前用户设成它。没有注册、没有登录。</td>
+    <td>所有人都是同一个人，你发一条动态，别人看到的作者也是"训练家"，无法区分谁是谁。</td>
+  </tr>
+  <tr>
+    <td><span class="tag t-risk">归属写死</span></td>
+    <td>服务端 <code>insert</code> 默认 <code>owner_id = 'trial-trainer'</code>；现有 4 条演示动态的 <code>demo-user-1/2</code> 是假数据，没有对应账号。</td>
+    <td>"我的图鉴""我的动态"永远指向同一堆数据，个人主页失去意义。</td>
+  </tr>
+  <tr>
+    <td><span class="tag t-risk">接口无门禁</span></td>
+    <td><code>/api/query</code> 是通用增删改查，表名、操作、过滤条件全部由浏览器传，服务端不校验身份，也不限制能操作哪些行。</td>
+    <td>任何人可以构造请求改/删别人的记录；越权无法阻止。</td>
+  </tr>
+  <tr>
+    <td><span class="tag t-risk">危险端点裸奔</span></td>
+    <td><code>/api/reset</code>（清空全库）、<code>/api/upload</code>、<code>/api/amap_key</code> 均无鉴权。</td>
+    <td>扫码进来的任何人都能一键清库或塞满磁盘 —— 这是最危险的一条。</td>
+  </tr>
+</table>
+<div class="note">
+  <strong>一个好消息：</strong>并发写其实是安全的。<code>run_query()</code> 用 <code>with DB_LOCK</code> 把"读 → 改 → 写回"整段锁住，多人同时写不会互相覆盖。
+  短板只在性能（每次写都整体重写 <code>data.json</code>），对小团队完全够用，详见第 6 节。
+</div>
+
+<h2 id="s2">2. 目标与边界</h2>
+<div class="grid">
+  <div class="card"><h4>要做到的</h4>
+    <p>主机当服务器，所有数据只落在主机磁盘</p>
+    <p>局域网内分发一个「分享码」，凭码注册</p>
+    <p>每人独立账号、独立头像昵称、独立"我的"</p>
+    <p>内容互相可见、可点赞评论转发（协作式广场）</p>
+    <p>主机管理员能管人、换码、审核、导出备份</p>
+  </div>
+  <div class="card"><h4>明确不做的</h4>
+    <p>不上公网、不发布在线链接、不买域名</p>
+    <p>不做手机号/邮箱/短信验证</p>
+    <p>不接微信登录、不做支付</p>
+    <p>不做跨 WiFi 的远程访问</p>
+    <p>不做复杂密码体系（局域网内可信）</p>
+  </div>
+</div>
+<div class="warn">
+  <strong>顺带提醒：</strong>11 月 11 日我们已经把应用发布过一个公网链接（<code>pokemon-pals.app.workbuddy.host</code>），它现在可能仍然在线，且云端是一套<strong>独立数据</strong>，与局域网这套互不相通。
+  既然你决定不上架，建议把那个链接下线，避免以后出现"两个入口、两份数据"的混乱。这一步我可以随时帮你做。
+</div>
+
+<h2 id="s3">3. 总体架构与角色</h2>
+<table>
+  <tr><th style="width:18%">角色</th><th>跑什么</th><th>存什么</th><th style="width:24%">注意</th></tr>
+  <tr><td><strong>主机 Host</strong><br>（你的电脑）</td>
+    <td><code>python 宝可梦.py 8777</code>（已绑 <code>0.0.0.0</code>）+ 内置 HTTP 服务</td>
+    <td><code>data.json</code>（全部结构化数据）+ <code>uploads/</code>（全部照片/卡面/抠图）</td>
+    <td>必须开机且不休眠；建议路由器给它绑定固定 IP</td></tr>
+  <tr><td><strong>成员 Member</strong><br>（手机 / 其他电脑）</td>
+    <td>系统浏览器打开 <code>http://主机IP:8777/?invite=房间码</code></td>
+    <td>只在自己浏览器存一个登录令牌（localStorage）</td>
+    <td>不存业务数据；清缓存会掉登录，需重新输码</td></tr>
+  <tr><td><strong>审核台</strong><br>（仅主机）</td>
+    <td>独立 <code>admin.html</code>，主机专用口令</td>
+    <td>审核记录落在主机数据库</td>
+    <td>延续你之前的要求：审核能力绝不放进用户端</td></tr>
+</table>
+<p>数据流向很单纯：所有手机只是"屏幕"，每次点按都发请求到主机，主机读写自己磁盘上的文件再返回。
+<strong>因此备份 = 拷贝主机的 <code>data.json</code> 和 <code>uploads/</code> 两样东西</strong>，就这么简单。</p>
+
+<h2 id="s4">4. 分享码机制</h2>
+<p>建议把分享码做成<strong>「房间码」</strong>：一个码代表"这次局域网聚会"，谁拿到码都能进。它直接嵌进二维码，扫码即带码，不用手输 IP。</p>
+<h3>码长什么样</h3>
+<p>形如 <code>PK-7Q3M</code>：固定前缀 + 4～6 位随机大写字母数字，剔除 <code>0/O/1/I</code> 等易混字符，方便口头念给别人。</p>
+<h3>它存在哪、怎么展示</h3>
+<ul>
+  <li>主机首次启动时自动生成一条 <code>invite_codes</code> 记录，存进 <code>data.json</code>，之后一直复用</li>
+  <li>启动横幅打印：<code>房间码：PK-7Q3M</code></li>
+  <li>改造现有 <code>/qr</code> 页面：二维码内容从 <code>http://IP:8777/</code> 改成 <code>http://IP:8777/?invite=PK-7Q3M</code>，页面上同时大字显示码</li>
+  <li>别人扫一下就直达注册页，连 IP 都不用看 —— 这是我把网络层说成"已经做完"的原因</li>
+</ul>
+<h3>三种策略，按严格程度递增</h3>
+<table>
+  <tr><th>策略</th><th>规则</th><th>适合</th></tr>
+  <tr><td><strong>A 固定单码</strong>（推荐起步）</td><td>一个码，不过期、不限人数；主机可随时「换码」让旧码作废</td><td>家里、社团、熟人小圈子；摩擦最小</td></tr>
+  <tr><td><strong>B 可轮换 + 限时限次</strong></td><td>加上 <code>expires_at</code> 有效期、<code>max_uses</code> 人数上限，用完/到期自动失效</td><td>一次活动、有明确人数和时间</td></tr>
+  <tr><td><strong>C 一人一码 + 审批</strong></td><td>主机给每人发独立码，或注册后需主机批准才激活</td><td>成员不确定、想严格控制谁能进</td></tr>
+</table>
+<div class="note"><strong>换码 = 软性"踢人"：</strong>点换码后旧码 <code>revoked=1</code>，已登录的人不受影响，只是不再接纳新人；如果想连已登录的人一起清掉，就同时吊销全部 <code>sessions</code>。</div>
+
+<h2 id="s5">5. 注册与登录</h2>
+<div class="phase">
+  <div class="n">首次加入</div>
+  <h4>扫码 → 填昵称 → 拿令牌</h4>
+  <p>打开带 <code>?invite=</code> 的链接 → 若本地没有令牌，显示全屏注册页 → 填<strong>昵称（全局唯一）</strong>+ 选 emoji 头像 +（可选）4 位 PIN → 服务端校验房间码有效 → 建 <code>users</code> 记录 + 下发 <code>token</code> → 前端存入 localStorage → 进入主界面。</p>
+</div>
+<div class="phase">
+  <div class="n">以后每次打开</div>
+  <h4>自动登录，无感</h4>
+  <p>前端每次请求带上令牌 → 服务端 <code>/api/auth/me</code> 还原身份 → 顶栏显示真实昵称和头像。令牌失效（清缓存 / 主机换库 / 被禁用）才回到注册页，昵称填同一个可认领旧账号。</p>
+</div>
+<h3>为什么不用密码</h3>
+<p>局域网是可信环境，让大家记密码只会降低参与意愿。身份靠「谁持有这个令牌」，令牌是随机 32 字节串，猜不到。
+如果担心别人拿你手机冒充，加一个 <strong>4 位 PIN</strong> 即可（服务端只存 <code>pin_hash</code>，绝不存明文）。</p>
+<div class="warn"><strong>一个真实会踩的坑：</strong>手机浏览器清缓存 / 微信内置浏览器可能丢 localStorage，令牌就没了。
+所以 nickname 需要支持"认领"或由主机在管理台手动解绑，同时建议提示大家<strong>用系统浏览器打开</strong>而不是在微信里直接点。</div>
+
+<h2 id="s6">6. 数据库设计（你最关心的部分）</h2>
+
+<h3>6.1 存储引擎：先别换，够用</h3>
+<p>现在是<strong>单文件 JSON</strong>（<code>data.json</code>，结构 <code>{ rows: {表名: [行]}, seq: {表名: 自增ID} }</code>）+ 一把全局锁。多人阶段建议<strong>继续沿用</strong>，理由：</p>
+<ul>
+  <li>零依赖、零迁移成本，主机上就是一个文件，拷贝即备份</li>
+  <li>写操作已由 <code>DB_LOCK</code> 串行化，不存在并发覆盖</li>
+  <li>缺点只是"每次写整体重写文件"，在几十人、几千条记录的量级下毫无感觉</li>
+</ul>
+<p><strong>什么时候才换 SQLite：</strong>同时在线超过约 20 人、或数据文件超过几 MB、或动态点赞开始频繁卡顿时，再迁到 SQLite（Python 内置 <code>sqlite3</code>，仍是单文件，能拿到事务、索引和并发读）。我把这一步放在阶段 4 作为可选项，不阻塞开工。</p>
+
+<h3>6.2 新增 3 张表（身份地基）</h3>
+<table>
+  <tr><th style="width:20%">表</th><th>字段</th><th style="width:26%">说明</th></tr>
+  <tr><td><code>users</code> <span class="tag t-new">新增</span></td>
+    <td><code>id</code> · <code>name</code>(唯一) · <code>avatar</code> · <code>bio</code> · <code>pin_hash</code> · <code>role</code> · <code>status</code> · <code>created_at</code> · <code>last_seen</code></td>
+    <td><code>role</code> = host / member；<code>status</code> = active / disabled。原 <code>profiles</code> 表建议<strong>合并进来</strong>，少一处不一致</td></tr>
+  <tr><td><code>invite_codes</code> <span class="tag t-new">新增</span></td>
+    <td><code>code</code>(主键) · <code>room_id</code> · <code>created_by</code> · <code>max_uses</code> · <code>used_count</code> · <code>expires_at</code> · <code>revoked</code> · <code>created_at</code></td>
+    <td>A 策略下只有一行；<code>max_uses=0</code> 表示不限人数</td></tr>
+  <tr><td><code>sessions</code> <span class="tag t-new">新增</span></td>
+    <td><code>token</code>(主键) · <code>user_id</code> · <code>created_at</code> · <code>expires_at</code> · <code>last_seen</code> · <code>ip</code></td>
+    <td>一行 = 一台已登录设备；吊销它即踢下线</td></tr>
+  <tr><td><code>audit_logs</code> <span class="tag t-new">可选</span></td>
+    <td><code>id</code> · <code>reviewer_id</code> · <code>target_type</code> · <code>target_id</code> · <code>result</code> · <code>clauses</code> · <code>reason</code> · <code>created_at</code></td>
+    <td>之前审核台把记录存在浏览器 localStorage，多人后必须<strong>搬到主机</strong>，否则换台设备就看不到了</td></tr>
+</table>
+
+<h3>6.3 现有 12 张表：只改"值"，尽量不改"结构"</h3>
+<p>这是能大幅省事的关键决策：<strong>保留 <code>owner_id</code> 这个字段名不动</strong>，只把它的值从写死的 <code>trial-trainer</code> 换成真实的 <code>user.id</code>。
+前端所有 <code>.eq('owner_id', S.user.id)</code> 的查询逻辑一行都不用改，只要 <code>S.user.id</code> 变成真账号即可。</p>
+<table>
+  <tr><th style="width:30%">表</th><th>改动</th></tr>
+  <tr><td><code>pokedex</code></td><td><code>owner_id</code> → 真实用户 id；其余（name/photo/cutout/card/坐标）不变</td></tr>
+  <tr><td><code>posts</code></td><td><code>owner_id</code> → 真实用户 id；<strong>保留</strong> <code>author_name</code>/<code>author_avatar</code> 快照（用户改名后旧动态仍显示当时昵称，这个设计正好派上用场）</td></tr>
+  <tr><td><code>post_likes</code> / <code>post_comments</code> / <code>post_reposts</code></td><td><code>owner_id</code> → 真实用户 id；建议给点赞加 <code>(post_id, owner_id)</code> 唯一约束，防止多人同时点出重复赞</td></tr>
+  <tr><td><code>hospitals</code> / <code>fundraisers</code> / <code>treatments</code> / <code>stray_reports</code> / <code>donations</code> / <code>reviews</code></td><td>同样替换 <code>owner_id</code>；<code>reviews</code> 额外记录 <code>reviewer_id</code>（仅 host）</td></tr>
+  <tr><td><code>profiles</code></td><td>合并进 <code>users</code>；过渡期可保留一张空表兼容旧代码</td></tr>
+</table>
+
+<h3>6.4 老数据怎么迁移（不丢东西）</h3>
+<ol>
+  <li>主机首次启动时创建 <code>role=host</code> 的管理员账号（昵称沿用"训练家"）</li>
+  <li>现有 4 只示例精灵 → <code>owner_id</code> 全部改成 host 的 id</li>
+  <li>现有 4 条示例动态 → 统一归到 host；<code>author_name</code> 快照原样保留，所以"训练家小鹿""训练家阿黄"这些演示内容显示完全不变</li>
+  <li>点赞/评论/转发同理归 host；<code>profiles</code> 里那条资料并入 host 账号</li>
+  <li>写一次性迁移函数，靠一个 <code>migrated_v2</code> 标记保证只跑一次</li>
+</ol>
+
+<h3>6.5 表结构示意（SQLite 版备查，JSON 版同构）</h3>
+<pre><code>CREATE TABLE users (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT    NOT NULL UNIQUE,          -- 昵称，全局唯一
+  avatar     TEXT    DEFAULT '🐦',
+  bio        TEXT    DEFAULT '',
+  pin_hash   TEXT,                            -- 可空 = 不设 PIN
+  role       TEXT    NOT NULL DEFAULT 'member',-- host / member
+  status     TEXT    NOT NULL DEFAULT 'active',
+  created_at TEXT,  last_seen TEXT
+);
+CREATE TABLE invite_codes (
+  code       TEXT PRIMARY KEY,                -- 如 PK-7Q3M
+  max_uses   INTEGER DEFAULT 0,               -- 0 = 不限
+  used_count INTEGER DEFAULT 0,
+  expires_at TEXT,  revoked INTEGER DEFAULT 0,
+  created_by INTEGER,  created_at TEXT
+);
+CREATE TABLE sessions (
+  token      TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL,
+  expires_at TEXT,  last_seen TEXT,  ip TEXT,  created_at TEXT
+);
+CREATE UNIQUE INDEX ux_like ON post_likes(post_id, owner_id);</code></pre>
+
+<h2 id="s7">7. 权限模型（两条铁律）</h2>
+<div class="danger">
+  <strong>铁律一：绝不相信浏览器传来的 owner_id。</strong>
+  服务端在 <code>insert</code> 时<strong>强制覆盖</strong>为会话里的真实用户 id；在 <code>update</code>/<code>delete</code> 时<strong>自动追加</strong>一条 <code>owner_id = 当前用户</code> 的过滤。
+  客户端想改这个字段也没用。这一条不落实，前面所有设计都白搭。
+</div>
+<div class="danger">
+  <strong>铁律二：账号表、房间码表、会话表、审核记录，禁止走通用 <code>/api/query</code>。</strong>
+  只允许通过专门的鉴权/管理接口访问，并且 <code>/api/reset</code>、<code>/api/upload</code>、<code>/api/amap_key</code>、<code>/admin</code> 全部加身份校验。
+</div>
+<table>
+  <tr><th style="width:46%">操作</th><th>普通成员</th><th>主机管理员</th></tr>
+  <tr><td>浏览全部图鉴 / 动态 / 社区内容</td><td class="ok">可以</td><td class="ok">可以</td></tr>
+  <tr><td>发布动态、点赞、评论、转发别人</td><td class="ok">可以</td><td class="ok">可以</td></tr>
+  <tr><td>收服精灵、登记求助 / 医院 / 集资</td><td class="ok">可以（归属自己）</td><td class="ok">可以</td></tr>
+  <tr><td>修改 / 删除<strong>自己</strong>的内容</td><td class="ok">可以</td><td class="ok">可以</td></tr>
+  <tr><td>修改 / 删除<strong>别人</strong>的内容</td><td>禁止</td><td class="ok">可以</td></tr>
+  <tr><td>审核医院资质 / 集资（抖音规范清单）</td><td>禁止，且用户端不出现入口</td><td class="ok">仅独立审核页</td></tr>
+  <tr><td>换房间码 / 禁用成员 / 吊销登录</td><td>禁止</td><td class="ok">可以</td></tr>
+  <tr><td>清空数据库 / 改全局配置 / 导出备份</td><td>禁止</td><td class="ok">可以</td></tr>
+</table>
+<p>这里延续了你早先定的规矩：<strong>审核能力物理上不放在用户端</strong>，多人之后更要锁死，只有主机管理员能开审核台。</p>
+
+<h2 id="s8">8. 接口改造清单</h2>
+<h3>新增端点</h3>
+<table>
+  <tr><th style="width:34%">端点</th><th>作用</th><th style="width:18%">鉴权</th></tr>
+  <tr><td><code>POST /api/invite/verify</code></td><td>校验房间码是否有效 / 过期 / 人数已满</td><td>公开</td></tr>
+  <tr><td><code>POST /api/auth/register</code></td><td>昵称 + 头像 + 房间码（+可选 PIN）→ 建号并下发 token</td><td>房间码</td></tr>
+  <tr><td><code>GET /api/auth/me</code></td><td>用 token 还原当前用户，刷新页面时调用</td><td>token</td></tr>
+  <tr><td><code>POST /api/auth/logout</code></td><td>吊销当前会话</td><td>token</td></tr>
+  <tr><td><code>GET /api/admin/members</code></td><td>成员列表（昵称 / 最后在线 / 内容数 / 状态）</td><td>host</td></tr>
+  <tr><td><code>POST /api/admin/member</code></td><td>禁用 / 启用 / 踢下线</td><td>host</td></tr>
+  <tr><td><code>POST /api/admin/rotate-code</code></td><td>换房间码，作废旧码</td><td>host</td></tr>
+  <tr><td><code>GET /api/admin/backup</code></td><td>一键导出全库 JSON + 打包图片</td><td>host</td></tr>
+</table>
+<h3>改造现有端点</h3>
+<ul>
+  <li><code>/api/query</code>：解析 token → 表白名单 → 强制归属注入 → 再执行原来的 <code>run_query</code>（内部逻辑基本复用）</li>
+  <li><code>/api/upload</code>：验 token，文件名继续用时间戳+随机串（天然不冲突，多人共用 uploads 没问题）</li>
+  <li><code>/api/reset</code> / <code>/api/amap_key</code>：仅 host 可调用</li>
+  <li><code>/qr</code>：二维码内容改为带 <code>?invite=</code>，页面显示大字房间码</li>
+  <li>前端 <code>API.call()</code>：统一在请求头加 <code>X-Auth-Token</code>；401 时自动跳注册页</li>
+  <li>启动横幅：多打印一行房间码和"成员扫码入口"</li>
+</ul>
+
+<h2 id="s9">9. 页面与交互改造</h2>
+<ul>
+  <li><strong>新增全屏注册页</strong>：无令牌时盖住主界面，展示房间码、昵称输入、emoji 头像选择、可选 PIN</li>
+  <li><strong>删掉 <code>GUEST</code></strong>：<code>afterLogin()</code> 改为请求 <code>/api/auth/me</code>，<code>S.user</code> 变成真实账号</li>
+  <li><strong>顶栏</strong>：右上按钮从"试用中/训练家"改成真实昵称 + 头像，点开是个人主页 / 登出</li>
+  <li><strong>个人主页 <code>renderMe</code></strong>：统计（精灵/动态/获赞/评论）按真实 <code>owner_id</code> 过滤；<code>openEditProfile</code> 改写到 <code>users</code> 表</li>
+  <li><strong>动态作者</strong>：点头像进他人主页（原有 <code>openProfileView</code> 已具备），作者名/头像用快照字段，无需改动</li>
+  <li><strong>新增成员列表页</strong>（host 可见）：谁在线、谁发了多少、换码、禁用、导出备份</li>
+  <li><strong>/qr 页面</strong>：从"扫码打开"升级为"扫码加入房间"</li>
+</ul>
+
+<h2 id="s10">10. 分阶段实施路线</h2>
+<p>建议一段一段来，每段都能单独验收，你随时能喊停。</p>
+<div class="phase">
+  <div class="n">阶段 0 &nbsp;·&nbsp; 不改一行代码</div>
+  <h4>先把局域网跑顺</h4>
+  <p>路由器给主机绑定固定内网 IP；Windows 防火墙放行 Python 入站；确认路由器没开「AP 隔离 / 无线隔离」；主机设不休眠；定下备份习惯（拷贝两个路径）。</p>
+  <p><span class="ok">验收：</span>三台设备同时扫 <code>/qr</code> 都能打开首页。</p>
+</div>
+<div class="phase">
+  <div class="n">阶段 1 &nbsp;·&nbsp; 身份地基</div>
+  <h4>最小可用的多人</h4>
+  <p>加 3 张表 + 注册/登录/me 端点 + 前端注册页 + 令牌透传 + <code>/qr</code> 带房间码 + 老数据迁移。</p>
+  <p><span class="ok">验收：</span>两台设备用不同昵称注册，各自"我的"互不串；刷新不掉线；换码后旧码不能注册。</p>
+</div>
+<div class="phase">
+  <div class="n">阶段 2 &nbsp;·&nbsp; 归属与权限（安全核心）</div>
+  <h4>让主机说了算</h4>
+  <p>服务端强制注入 <code>owner_id</code>、表白名单、敏感端点鉴权、权限矩阵落地、审核台锁死 host、点赞唯一约束。</p>
+  <p><span class="ok">验收：</span>A 尝试删 B 的精灵被拒；成员访问 <code>/admin</code> 和 <code>/api/reset</code> 均被拒；重复点赞不会产生两条。</p>
+</div>
+<div class="phase">
+  <div class="n">阶段 3 &nbsp;·&nbsp; 协作与管理台</div>
+  <h4>好用起来</h4>
+  <p>成员列表、在线状态、换码/禁用/踢下线、一键导出备份、真实作者头像贯通、审核记录搬到主机。</p>
+  <p><span class="ok">验收：</span>主机换码后新人只能用新码；导出文件能在另一台机器还原。</p>
+</div>
+<div class="phase">
+  <div class="n">阶段 4 &nbsp;·&nbsp; 可选加固</div>
+  <h4>规模上来再做</h4>
+  <p>迁 SQLite、自动定时备份、上传体积/类型限制、操作日志、断线提示与自动重连。</p>
+</div>
+<div class="note">阶段 0 和阶段 1 做完，你就有了一个真正能多人用的局域网版本；阶段 2 是必须补上的安全底线，不建议跳过。</div>
+
+<h2 id="s11">11. 风险清单（丑话说前面）</h2>
+<table>
+  <tr><th style="width:24%">风险</th><th>影响</th><th style="width:32%">缓解办法</th></tr>
+  <tr><td><span class="tag t-risk">主机单点</span></td><td>主机关机 / 休眠 / 断电，所有人立刻用不了</td><td>主机设不休眠；重要活动别重启；养成备份习惯</td></tr>
+  <tr><td>内网 IP 变化</td><td>换 WiFi 或 DHCP 重新分配后，旧二维码失效</td><td>路由器绑静态 IP；<code>/qr</code> 每次动态生成，重新扫一下即可</td></tr>
+  <tr><td>路由器 AP 隔离</td><td>设备之间互相访问被阻断，扫码也打不开</td><td>关闭「无线隔离 / AP Isolation / 访客网络」，都连主 SSID</td></tr>
+  <tr><td>Windows 防火墙</td><td>首次运行时入站被拦，手机连不上</td><td>弹窗时勾选允许，或手动放行 Python 的 TCP 8777</td></tr>
+  <tr><td>明文 HTTP</td><td>局域网内数据不加密</td><td>只在自己/可信 WiFi 用，不要在公共网络开放</td></tr>
+  <tr><td>清缓存 / 内置浏览器</td><td>令牌丢失导致掉登录；微信里打开可能限制 localStorage</td><td>提示用系统浏览器打开；昵称支持认领 / 主机手动解绑</td></tr>
+  <tr><td><span class="tag t-risk">数据全在主机</span></td><td>磁盘故障或误删 = 全部内容丢失</td><td>定期拷 <code>data.json</code> + <code>uploads/</code>；阶段 3 加一键导出</td></tr>
+  <tr><td>并发规模</td><td>JSON 全量写，人多了写会变慢</td><td>≤20 人轻度使用没问题；超了迁 SQLite（阶段 4）</td></tr>
+  <tr><td>恶意成员</td><td>拿到码就能注册，可能刷屏</td><td>限次码 + 主机禁用 + 吊销登录；必要时换码</td></tr>
+  <tr><td>合规边界</td><td>内置的抖音规范清单是内部整理口径</td><td>不构成平台官方合规背书；审核权只在主机</td></tr>
+</table>
+
+<h2 id="s12">12. 需要你拍板的决策</h2>
+<p>这几个点会直接影响我怎么写代码，你挑一下，剩下的我按推荐默认值走：</p>
+<ol class="decision">
+  <li><b>账号强度</b>：只填昵称 + 房间码（最轻）　/　<b>加 4 位 PIN（推荐）</b>　/　完整密码<br>
+    <span style="color:var(--muted);font-size:13px">推荐 PIN：几乎不增加摩擦，但能防"拿别人手机冒充"。</span></li>
+  <li><b>分享码策略</b>：<b>A 固定单码可轮换（推荐起步）</b>　/　B 限时限次　/　C 一人一码 + 审批</li>
+  <li><b>数据可见性</b>：<b>全员互看、协作式广场（推荐，符合 QQ 空间的调性）</b>　/　各自私有、手动分享</li>
+  <li><b>大概几个人一起用</b>：3～5 人 / 10 人左右 / 20 人以上 —— 决定要不要一开始就上 SQLite</li>
+  <li><b>那个已发布的公网链接</b>：现在就下线 / 先留着不管</li>
+  <li><b>是否现在开工</b>：按阶段 0 → 1 → 2 开始改 <code>宝可梦.py</code>　/　先只要这份方案，之后再定</li>
+</ol>
+
+<div class="lead" style="margin-top:26px">
+  <strong>我的建议：</strong>选「4 位 PIN + 固定单码 + 全员互看」，人数按 10 人以内估，先把公网链接下线，
+  然后从阶段 1 动手。这样一次改造就能得到：扫码加入、各自账号、各自"我的"、共同广场、主机统一管理、主机统一存储与备份 ——
+  且完全不碰公网。你确认后我就开工。
+</div>
+
+<footer>
+  本文件为策划稿，用于对齐方案与决策，未对 <code>宝可梦.py</code> / <code>data.json</code> 做任何改动。<br>
+  关联文件：<code>宝可梦.py</code>（服务器版）· <code>宝可梦单机版.html</code>（单文件离线版）· <code>admin.html</code>（独立审核台）· <code>miniprogram/</code>（小程序版）。
+</footer>
+
+</div>
+</body>
+</html>
